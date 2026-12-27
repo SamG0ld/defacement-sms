@@ -199,23 +199,22 @@ async function applyStockDelta(
     // counts and report the reconciled value.
     // The violated-fields list moved under the pg driver adapter: classic engines
     // report it at meta.target; adapter-pg nests it at
-    // meta.driverAdapterError.cause.constraint.fields (meta.target is absent).
-    // Check both shapes — the old target-only guard silently never matched, so
+    // meta.driverAdapterError.cause.constraint (meta.target is absent): `fields`
+    // before 7.10, the index name in `index` since.
+    // Check every shape — the old target-only guard silently never matched, so
     // this path rethrew a raw P2002 at the caller (caught by the #131 race test).
-    const uniqueFields =
+    const p2002Meta =
       err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002"
-        ? ((err.meta?.target ??
-            (
-              err.meta as {
-                driverAdapterError?: {
-                  cause?: { constraint?: { fields?: string[] } };
-                };
-              }
-            )?.driverAdapterError?.cause?.constraint?.fields) as
-            | string[]
-            | string
-            | undefined)
+        ? (err.meta as {
+            target?: string[] | string;
+            driverAdapterError?: {
+              cause?: { constraint?: { fields?: string[]; index?: string } };
+            };
+          })
         : undefined;
+    const constraint = p2002Meta?.driverAdapterError?.cause?.constraint;
+    const uniqueFields =
+      p2002Meta?.target ?? constraint?.fields ?? constraint?.index;
     if (
       Array.isArray(uniqueFields)
         ? uniqueFields.includes("client_id")

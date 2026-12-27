@@ -89,7 +89,7 @@ jobs:
 
   e2e:
     name: E2E smoke (Playwright)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       AUTH_SECRET: smoke-test-secret-not-real
       DATABASE_URL: postgresql://localhost:5432/unused
